@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>نظرسنجی اردوی دانش‌آموزی</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:16px; min-height:100vh;
+    font-family:Tahoma, "Segoe UI", sans-serif;
+    background:#f8fafc; color:#0f172a;
+    display:flex; justify-content:center;
+  }
+  .wrap{width:100%; max-width:500px}
+  .head{text-align:center; margin-bottom:14px}
+  .head-icon{font-size:36px}
+  h1{font-size:20px; margin:6px 0 2px}
+  .sub{margin:0; color:#64748b; font-size:14px}
+
+  .card{
+    background:#fff; border:1px solid #e2e8f0;
+    border-radius:18px; padding:16px; margin-bottom:14px;
+    box-shadow:0 8px 20px -12px rgba(0,0,0,.2);
+  }
+  .card-title{font-weight:bold; margin-bottom:12px}
+
+  /* بخش شماره دانش‌آموزی */
+  .id-box{margin-bottom:14px}
+  .id-box label{display:block; font-size:13px; color:#475569; margin-bottom:6px; font-weight:bold}
+  .id-input{
+    width:100%; padding:12px; border-radius:12px;
+    border:2px solid #cbd5e1; font-size:16px; font-family:inherit;
+    text-align:center; outline:none; transition:.2s;
+  }
+  .id-input:focus{border-color:#6366f1}
+  .id-input:disabled{background:#f1f5f9; color:#64748b}
+  .id-msg{font-size:12.5px; margin-top:6px; min-height:18px; font-weight:bold}
+  .id-msg.err{color:#dc2626}
+  .id-msg.ok{color:#16a34a}
+
+  .options{display:flex; flex-direction:column; gap:10px}
+  .opt{
+    display:flex; align-items:center; gap:10px;
+    width:100%; padding:14px; border-radius:14px;
+    border:2px solid #e2e8f0; background:#fff;
+    cursor:pointer; font-size:15px; font-family:inherit;
+  }
+  .opt:disabled{opacity:.5; cursor:not-allowed}
+  .opt.selected{border-color:#6366f1; background:#eef2ff}
+  .opt-emoji{font-size:22px}
+  .opt-label{font-weight:bold; flex:1; text-align:right}
+  .radio{width:18px; height:18px; border-radius:50%; border:2px solid #cbd5e1}
+  .opt.selected .radio{border-color:#6366f1; background:#6366f1}
+
+  .btn{
+    width:100%; margin-top:12px; padding:14px;
+    border:none; border-radius:14px;
+    background:#6366f1; color:#fff;
+    font-size:16px; font-weight:bold; font-family:inherit;
+    cursor:pointer;
+  }
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+
+  .voted-banner{
+    margin-top:12px; padding:12px; border-radius:12px;
+    background:#dcfce7; color:#166534; text-align:center; font-weight:bold;
+  }
+  .error-banner{
+    margin-top:12px; padding:12px; border-radius:12px;
+    background:#fee2e2; color:#991b1b; text-align:center; font-weight:bold;
+  }
+  .hint{font-size:12.5px; color:#64748b; text-align:center; margin-top:10px; line-height:1.6}
+
+  .status{font-size:12px; color:#64748b; background:#f1f5f9;
+          padding:4px 10px; border-radius:999px; display:inline-block}
+  .status.online{background:#dcfce7; color:#166534}
+  .status.offline{background:#fee2e2; color:#991b1b}
+
+  .res{margin-bottom:14px}
+  .res-head{display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px}
+  .res-name{font-weight:bold}
+  .res-pct{font-weight:bold}
+  .res-track{height:12px; background:#eef2f7; border-radius:999px; overflow:hidden}
+  .res-fill{height:100%; width:0; transition:width .6s}
+  .res-count{font-size:11.5px; color:#64748b; margin-top:4px}
+  .total{text-align:center; font-size:13px; color:#64748b; margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="head-icon">🏕️</div>
+    <h1>نظرسنجی اردوی دانش‌آموزی</h1>
+    <p class="sub">کدام روز برای اردو مناسب‌تر است؟</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗳️ رأی شما</div>
+
+    <div class="id-box">
+      <label for="studentId">شماره دانش‌آموزی خود را وارد کنید:</label>
+      <input id="studentId" class="id-input" type="tel" inputmode="numeric"
+             placeholder="مثلاً 125" autocomplete="off" />
+      <div id="idMsg" class="id-msg"></div>
+    </div>
+
+    <div class="options" id="options"></div>
+    <button class="btn" id="submitBtn" disabled>ثبت نظر</button>
+
+    <div class="voted-banner" id="votedBanner" style="display:none">
+      ✅ رأی شما ثبت شد: <span id="votedLabel"></span>
+    </div>
+    <div class="error-banner" id="errorBanner" style="display:none"></div>
+
+    <p class="hint" id="hint">ابتدا شماره دانش‌آموزی را وارد کنید، سپس یکی از روزها را انتخاب نمایید.</p>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+      <div class="card-title" style="margin:0">📊 نتایج زنده</div>
+      <span class="status" id="status">در حال بررسی…</span>
+    </div>
+    <div id="results"></div>
+    <div class="total" id="total"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================
+  //  تنظیمات اصلی (اینجا را در صورت نیاز تغییر دهید)
+  // =========================================================
+  const NS   = 'school-camp-1404';   // شناسه فضای نام شما
+  const POLL = 'camp-day-1';         // شناسه نظرسنجی
+
+  // بازه مجاز شماره دانش‌آموزی (پیش‌فرض: از 1 تا 500)
+  const MIN_ID = 1;
+  const MAX_ID = 500;
+
+  // اگر شماره‌های خاصی دارید، اینجا داخل کروشه بنویسید:
+  // مثال: const CUSTOM_IDS = ['1001','1002','1003'];
+  // اگر خالی باشد، بازه بالا (1 تا 500) استفاده می‌شود.
+  const CUSTOM_IDS = [];
+
+  const OPTIONS = [
+    { id: 'sat', label: 'شنبه',   emoji: '📅', color: '#6366f1' },
+    { id: 'sun', label: 'یکشنبه', emoji: '📆', color: '#0ea5e9' },
+    { id: 'mon', label: 'دوشنبه', emoji: '🗓️', color: '#f59e0b' }
+  ];
+
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  const fa = n => String(n).replace(/\d/g, d => FA[+d]);
+  const toEnDigits = str => String(str).replace(/[۰-۹]/g, d => FA.indexOf(d));
+  const labelOf = id => (OPTIONS.find(o => o.id === id) || {}).label || id;
+  const keyOf = id => POLL + '-' + id;
+  const votedKey = sid => 'voted-' + POLL + '-' + sid;
+
+  // حافظه امن مرورگر
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch(e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+  };
+
+  const LS_VOTE   = 'pollvote:'   + NS + ':' + POLL;
+  const LS_COUNTS = 'pollcounts:' + NS + ':' + POLL;
+
+  function localCounts() {
+    let base = { sat: 0, sun: 0, mon: 0 };
+    try {
+      const raw = store.get(LS_COUNTS);
+      if (raw) base = Object.assign(base, JSON.parse(raw));
+    } catch(e) {}
+    return base;
+  }
+  function localAdd(id) {
+    const c = localCounts();
+    c[id] = (c[id] || 0) + 1;
+    store.set(LS_COUNTS, JSON.stringify(c));
+  }
+
+  const state = {
+    studentId: null,
+    selected: null,
+    voted: false,
+    counts: localCounts(),
+    online: null,
+    busy: false,
+    idChecked: false
+  };
+
+  const resEls = {};
+
+  // بررسی معتبر بودن شماره دانش‌آموزی
+  function isValidStudentId(sid) {
+    if (!/^\d+$/.test(sid)) return false;
+    if (CUSTOM_IDS.length > 0) {
+      return CUSTOM_IDS.includes(sid);
+    }
+    const num = parseInt(sid, 10);
+    return num >= MIN_ID && num <= MAX_ID;
+  }
+
+  // 1) ساخت نمودار
+  function buildResults() {
+    const box = document.getElementById('results');
+    box.innerHTML = '';
+    OPTIONS.forEach(o => {
+      const row = document.createElement('div');
+      row.className = 'res';
+      row.innerHTML =
+        '<div class="res-head">' +
+          '<span class="res-name">' + o.emoji + ' ' + o.label + '</span>' +
+          '<span class="res-pct">۰٪</span>' +
+        '</div>' +
+        '<div class="res-track"><div class="res-fill" style="background:' + o.color + '"></div></div>' +
+        '<div class="res-count">۰ رأی</div>';
+      box.appendChild(row);
+      resEls[o.id] = {
+        pct: row.querySelector('.res-pct'),
+        fill: row.querySelector('.res-fill'),
+        count: row.querySelector('.res-count')
+      };
+    });
+  }
+
+  // 2) ساخت دکمه‌ها
+  function renderOptions() {
+    const box = document.getElementById('options');
+    box.innerHTML = '';
+    OPTIONS.forEach(o => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'opt' + (state.selected === o.id ? ' selected' : '');
+      el.disabled = state.voted || !state.idChecked;
+      el.innerHTML =
+        '<span class="opt-emoji">' + o.emoji + '</span>' +
+        '<span class="opt-label">' + o.label + '</span>' +
+        '<span class="radio"></span>';
+      el.onclick = function () {
+        if (state.voted || !state.idChecked) return;
+        state.selected = o.id;
+        renderOptions();
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('hint').textContent = 'گزینه انتخاب‌شده: ' + o.label;
+      };
+      box.appendChild(el);
+    });
+  }
+
+  // 3) نمایش نتایج
+  function updateResults() {
+    const total = OPTIONS.reduce((s, o) => s + (state.counts[o.id] || 0), 0);
+    OPTIONS.forEach(o => {
+      const c = state.counts[o.id] || 0;
+      const pct = total ? Math.round((c / total) * 1000) / 10 : 0;
+      const el = resEls[o.id];
+      el.pct.textContent = fa(pct) + '٪';
+      el.fill.style.width = pct + '%';
+      el.count.textContent = fa(c) + ' رأی';
+    });
+    document.getElementById('total').textContent = 'مجموع آرا: ' + fa(total) + ' رأی';
+  }
+
+  function setStatus(online) {
+    state.online = online;
+    const el = document.getElementById('status');
+    if (online === true) {
+      el.className = 'status online';
+      el.textContent = 'آنلاین — نتایج زنده';
+    } else if (online === false) {
+      el.className = 'status offline';
+      el.textContent = 'آفلاین — فقط این دستگاه';
+    } else {
+      el.className = 'status';
+      el.textContent = 'در حال بررسی…';
+    }
+  }
+
+  // =========================================================
+  //  ارتباط با فضای ابری (شمارنده رایگان)
+  // =========================================================
+  function fetchTimeout(url, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms || 5000);
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal })
+      .finally(() => clearTimeout(timer));
+  }
+
+  async function cloudGet(name, k) {
+    if (name === 'abacus') {
+      const r = await fetchTimeout('https://abacus.jasoncameron.dev/get/' + NS + '/' + k);
+      if (r.status === 404) return 0;
+      if (!r.ok) throw new Error('err');
+      const j = await r.json();
+      return Number(j.value) || 0;
+    } else {
+      const r = await fetchTimeout('https://api.counterapi.dev/v1/' + NS + '/' + k);
+      if (r.status === 404) return 0;
+      if (!r.ok) throw new Error('err');
+      const j = await r.json();
+      return Number(j.count) || 0;
+    }
+  }
+
+  async function cloudHit(name, k) {
+    if (name === 'abacus') {
+      const r = await fetchTimeout('https://abacus.jasoncameron.dev/hit/' + NS + '/' + k);
+      if (!r.ok) throw new Error('err');
+      const j = await r.json();
+      return Number(j.value) || 0;
+    } else {
+      const r = await fetchTimeout('https://api.counterapi.dev/v1/' + NS + '/' + k + '/up');
+      if (!r.ok) throw new Error('err');
+      const j = await r.json();
+      return Number(j.count) || 0;
+    }
+  }
+
+  let provider = null;
+
+  async function findProvider() {
+    for (const name of ['abacus', 'counterapi']) {
+      try {
+        await cloudGet(name, keyOf(OPTIONS[0].id));
+        return name;
+      } catch(e) {}
+    }
+    return null;
+  }
+
+  async function refresh() {
+    if (!navigator.onLine) {
+      setStatus(false);
+      state.counts = localCounts();
+      updateResults();
+      return;
+    }
+    try {
+      if (!provider) provider = await findProvider();
+      if (!provider) throw new Error('no');
+
+      const vals = await Promise.all(OPTIONS.map(o => cloudGet(provider, keyOf(o.id))));
+      const counts = {};
+      OPTIONS.forEach((o, i) => { counts[o.id] = vals[i] || 0; });
+      state.counts = counts;
+      setStatus(true);
+    } catch(e) {
+      state.counts = localCounts();
+      setStatus(false);
+    }
+    updateResults();
+  }
+
+  // =========================================================
+  //  بررسی شماره دانش‌آموزی
+  // =========================================================
+  async function checkStudentId() {
+    const input = document.getElementById('studentId');
+    const msg = document.getElementById('idMsg');
+    const raw = input.value.trim();
+    const sid = toEnDigits(raw);
+
+    msg.className = 'id-msg';
+    msg.textContent = '';
+    state.idChecked = false;
+    state.voted = false;
+    state.selected = null;
+    document.getElementById('votedBanner').style.display = 'none';
+    document.getElementById('errorBanner').style.display = 'none';
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('submitBtn').style.display = 'block';
+
+    if (!sid) {
+      msg.textContent = 'لطفاً شماره دانش‌آموزی را وارد کنید.';
+      msg.classList.add('err');
+      renderOptions();
+      return;
+    }
+
+    if (!isValidStudentId(sid)) {
+      msg.textContent = 'شماره دانش‌آموزی معتبر نیست.';
+      msg.classList.add('err');
+      renderOptions();
+      return;
+    }
+
+    input.disabled = true;
+    msg.textContent = 'در حال بررسی سابقه رأی…';
+    msg.classList.add('ok');
+
+    // بررسی محلی
+    const localVoted = store.get(LS_VOTE + ':' + sid);
+    if (localVoted) {
+      showAlreadyVoted(sid, localVoted);
+      return;
+    }
+
+    // بررسی در فضای ابری
+    let already = false;
+    try {
+      if (!provider) provider = await findProvider();
+      if (provider) {
+        const cnt = await cloudGet(provider, votedKey(sid));
+        if (cnt > 0) already = true;
+      }
+    } catch(e) {}
+
+    if (already) {
+      showAlreadyVoted(sid, null);
+      return;
+    }
+
+    state.studentId = sid;
+    state.idChecked = true;
+    msg.textContent = 'شماره دانش‌آموزی تأیید شد ✓';
+    msg.classList.add('ok');
+    document.getElementById('hint').textContent = 'حالا یکی از روزها را انتخاب کنید.';
+    renderOptions();
+  }
+
+  function showAlreadyVoted(sid, optId) {
+    state.voted = true;
+    state.idChecked = true;
+    state.studentId = sid;
+
+    const msg = document.getElementById('idMsg');
+    msg.textContent = 'این شماره دانش‌آموزی قبلاً رأی داده است.';
+    msg.className = 'id-msg err';
+
+    document.getElementById('submitBtn').style.display = 'none';
+    document.getElementById('votedBanner').style.display = 'none';
+
+    const errBox = document.getElementById('errorBanner');
+    errBox.style.display = 'block';
+    errBox.textContent = '⛔ شما قبلاً با شماره ' + fa(sid) + ' رأی داده‌اید. امکان رأی مجدد وجود ندارد.';
+
+    document.getElementById('hint').textContent = 'نتیجه نظرسنجی را در پایین ببینید.';
+    renderOptions();
+  }
+
+  // =========================================================
+  //  ثبت رأی
+  // =========================================================
+  async function submitVote() {
+    if (state.voted || !state.selected || !state.studentId || state.busy) return;
+    state.busy = true;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'در حال ثبت…';
+
+    const sid = state.studentId;
+    const id = state.selected;
+
+    // ثبت محلی
+    localAdd(id);
+    store.set(LS_VOTE + ':' + sid, id);
+
+    // ثبت ابری: هم رأی روز، هم علامت رأی‌دادهٔ این دانش‌آموز
+    try {
+      if (!provider) provider = await findProvider();
+      if (provider) {
+        await cloudHit(provider, votedKey(sid));
+        await cloudHit(provider, keyOf(id));
+      }
+    } catch(e) {}
+
+    state.voted = true;
+    state.busy = false;
+
+    document.getElementById('votedBanner').style.display = 'block';
+    document.getElementById('votedLabel').textContent = labelOf(id);
+    document.getElementById('submitBtn').style.display = 'none';
+    document.getElementById('hint').textContent = 'رأی شما ثبت شد و دیگر قابل تغییر نیست.';
+    renderOptions();
+
+    await refresh();
+    btn.textContent = 'ثبت نظر';
+  }
+
+  // =========================================================
+  //  شروع
+  // =========================================================
+  function init() {
+    buildResults();
+    renderOptions();
+    updateResults();
+    setStatus(null);
+
+    const input = document.getElementById('studentId');
+    input.addEventListener('change', checkStudentId);
+    input.addEventListener('blur', checkStudentId);
+
+    document.getElementById('submitBtn').onclick = submitVote;
+
+    refresh();
+    setInterval(() => { if (!document.hidden) refresh(); }, 8000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refresh();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
